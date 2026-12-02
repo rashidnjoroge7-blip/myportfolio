@@ -46,7 +46,7 @@ export default function SetPasswordPage() {
       return;
     }
 
-    if (password.length < 10) {
+    if (password.length < 12) {
       setMessage("Use a password with at least 12 characters.");
       return;
     }
@@ -132,7 +132,7 @@ export default function SetPasswordPage() {
               id="password"
               type="password"
               autoComplete="new-password"
-              minLength={10}
+              minLength={12}
               required
               value={password}
               onChange={(event) => setPassword(event.target.value)}
@@ -151,7 +151,7 @@ export default function SetPasswordPage() {
               id="confirmation"
               type="password"
               autoComplete="new-password"
-              minLength={10}
+              minLength={12}
               required
               value={confirmation}
               onChange={(event) => setConfirmation(event.target.value)}

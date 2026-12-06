@@ -7,38 +7,45 @@ import { supabase } from "@/lib/supabaseClient";
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
+  const [requested, setRequested] = useState(false);
   const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     setLoading(true);
+    setRequested(false);
     setMessage("");
-    setError("");
 
     try {
-      const { error: resetError } =
-        await supabase.auth.resetPasswordForEmail(
-          email.trim().toLowerCase(),
-        );
+      const redirectTo = new URL(
+        "/client/reset-password",
+        window.location.origin,
+      ).toString();
 
-      if (resetError) {
-        console.error(
-          "Password recovery request failed:",
-          resetError.message,
-        );
+      const { error } = await supabase.auth.resetPasswordForEmail(
+        email.trim().toLowerCase(),
+        { redirectTo },
+      );
 
-        setError("Unable to process your request. Please try again.");
+      if (error) {
+        console.error("Password recovery request failed:", error.message);
+        setMessage(
+          error.status === 429 || error.code === "over_email_send_rate_limit"
+            ? "A recovery email was requested recently. Wait about 60 seconds before requesting another code."
+            : "Unable to request a recovery code right now. Please try again later.",
+        );
         return;
       }
 
+      setRequested(true);
       setMessage(
-        "If an account exists for that email, a six-digit recovery code will be sent. Please check your inbox.",
+        "If a client portal account exists for that email, a six-digit recovery code has been sent. Check your inbox and spam folder.",
       );
-    } catch (err) {
-      console.error("Password recovery error:", err);
-      setError("Something went wrong. Please try again.");
+    } catch (error) {
+      console.error("Unexpected password recovery error:", error);
+      setMessage(
+        "Unable to request a recovery code right now. Please try again later.",
+      );
     } finally {
       setLoading(false);
     }
@@ -46,69 +53,61 @@ export default function ForgotPasswordPage() {
 
   return (
     <main className="min-h-screen flex items-center justify-center px-6 py-12 bg-[var(--bg)]">
-      <div className="w-full max-w-md">
-        <div className="rounded-2xl border border-[var(--card-border)] bg-[var(--surface)] p-8">
-          <h1 className="text-3xl font-bold text-[var(--text)] mb-2">
-            Reset your password
-          </h1>
+      <div className="w-full max-w-md rounded-2xl border border-[var(--card-border)] bg-[var(--surface)] p-8">
+        <h1 className="text-2xl font-bold text-[var(--text)]">
+          Reset your password
+        </h1>
+        <p className="mt-2 mb-6 text-sm text-[var(--muted)]">
+          Enter the email address associated with your client portal account.
+          We will send a six-digit recovery code.
+        </p>
 
-          <p className="text-[var(--muted)] mb-6">
-            Enter your client account email address. We will send you a
-            six-digit recovery code if an account exists.
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <label
+            htmlFor="email"
+            className="block text-sm font-medium text-[var(--text)]"
+          >
+            Email address
+          </label>
+          <input
+            id="email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--bg)] px-3 py-3 text-sm text-[var(--text)]"
+          />
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-lg bg-[var(--accent)] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"
+          >
+            {loading ? "Sending..." : "Send recovery code"}
+          </button>
+        </form>
+
+        {message && (
+          <p role="status" className="mt-4 text-sm text-[var(--muted)]">
+            {message}
           </p>
+        )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label
-                htmlFor="email"
-                className="block text-sm font-medium text-[var(--text)] mb-1"
-              >
-                Email Address
-              </label>
+        {requested && (
+          <Link
+            href="/client/reset-password"
+            className="mt-5 inline-flex w-full items-center justify-center rounded-lg border border-[var(--accent)] px-4 py-3 text-sm font-semibold text-[var(--accent)] hover:bg-[var(--accent)]/10"
+          >
+            Enter recovery code
+          </Link>
+        )}
 
-              <input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
-                required
-                disabled={loading}
-                placeholder="you@example.com"
-                className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-2)] transition-colors disabled:opacity-50"
-            >
-              {loading ? "Sending..." : "Send Recovery Code"}
-            </button>
-          </form>
-
-          {message && (
-            <p className="mt-4 text-sm text-center text-[var(--text)]">
-              {message}
-            </p>
-          )}
-
-          {error && (
-            <p className="mt-4 text-sm text-center text-red-500">
-              {error}
-            </p>
-          )}
-
-          <div className="mt-6 text-center">
-            <Link
-              href="/client/login"
-              className="text-sm text-[var(--accent)] hover:underline"
-            >
-              Back to Client Login
-            </Link>
-          </div>
-        </div>
+        <Link
+          href="/client/login"
+          className="mt-6 inline-block text-sm text-[var(--accent)]"
+        >
+          Back to sign in
+        </Link>
       </div>
     </main>
   );

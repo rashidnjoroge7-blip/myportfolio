@@ -102,14 +102,20 @@ export async function verifyTurnstile(
   }
 
   const allowedHosts =
-    process.env.NODE_ENV === "production"
-      ? ["unihost.co.ke", "www.unihost.co.ke"]
-      : [
+    process.env.VERCEL_ENV === "preview"
+      ? [
           "unihost.co.ke",
           "www.unihost.co.ke",
-          "localhost",
-          "127.0.0.1",
-        ];
+          "preview.unihost.co.ke",
+        ]
+      : process.env.NODE_ENV === "production"
+        ? ["unihost.co.ke", "www.unihost.co.ke"]
+        : [
+            "unihost.co.ke",
+            "www.unihost.co.ke",
+            "localhost",
+            "127.0.0.1",
+          ];
 
   return (
     result.success === true &&

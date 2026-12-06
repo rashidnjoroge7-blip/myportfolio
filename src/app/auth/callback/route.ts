@@ -7,6 +7,7 @@ const ALLOWED_REDIRECTS = new Set([
   "/admin",
   "/client/dashboard",
   "/client/reset-password",
+  "/client/set-password",
 ]);
 
 function redirectToLogin(

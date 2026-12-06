@@ -252,6 +252,17 @@ export default function ClientLoginPage() {
               {message}
             </p>
           )}
+
+          {loginMode === "password" && (
+            <div className="mt-4 text-center">
+              <Link
+                href="/client/forgot-password"
+                className="text-sm font-medium text-[var(--accent)] hover:underline"
+              >
+                Forgot your password?
+              </Link>
+            </div>
+          )}
         </div>
       </div>
     </main>

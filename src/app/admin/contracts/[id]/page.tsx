@@ -23,6 +23,14 @@ function responsibilityLabel(value: string) {
   return "Not specified";
 }
 
+function vatTreatmentLabel(value: string) {
+  if (value === "included") return "Included";
+  if (value === "excluded") return "Excluded";
+  if (value === "not_applicable") return "Not applicable";
+  if (value === "to_be_confirmed") return "To be confirmed before approval";
+  return "Not specified";
+}
+
 export default async function AdminContractDetailPage({
   params,
   searchParams,
@@ -130,7 +138,7 @@ export default async function AdminContractDetailPage({
               </div>
               <div className="mt-5 grid gap-4 sm:grid-cols-2">
                 <div><p className="text-xs text-[var(--muted)]">Quotation amount</p><p className="mt-1 text-xl font-bold text-[var(--text)]">{version ? new Intl.NumberFormat("en-KE", { style: "currency", currency: version.currency }).format(Number(version.total_amount)) : "Unavailable"}</p></div>
-                <div><p className="text-xs text-[var(--muted)]">VAT treatment</p><p className="mt-1 font-semibold text-[var(--text)]">{getString(financeTerms, "vatTreatment") || "To be confirmed"}</p><p className="mt-1 text-xs text-[var(--muted)]">Draft entry only; verify before approval.</p></div>
+                <div><p className="text-xs text-[var(--muted)]">VAT treatment</p><p className="mt-1 font-semibold text-[var(--text)]">{vatTreatmentLabel(getString(financeTerms, "vatTreatment"))}</p><p className="mt-1 text-xs text-[var(--muted)]">Draft entry only; verify before approval.</p></div>
               </div>
               {version && (
                 <div className="mt-5 grid gap-3 sm:grid-cols-3">

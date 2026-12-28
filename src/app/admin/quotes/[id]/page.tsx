@@ -111,7 +111,7 @@ export default async function QuoteDetailPage({
       ? "Business Landing Page"
       : projectTypeText.includes("portfolio")
         ? "Personal / Professional Portfolio Website"
-        : projectTypeText.includes("corporate")
+        : projectTypeText.includes("corporate") || projectTypeText.includes("business website")
           ? "Corporate / Business Website"
           : projectTypeText.includes("booking")
             ? "Booking / Appointment Website"

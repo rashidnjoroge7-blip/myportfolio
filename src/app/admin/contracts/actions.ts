@@ -540,6 +540,10 @@ export async function issueContractToClient(formData: FormData): Promise<void> {
 
     providerMessageId =
       emailResult && typeof emailResult.id === "string" ? emailResult.id : null;
+
+    if (!providerMessageId) {
+      throw new Error("Resend did not return a message ID to confirm delivery.");
+    }
   } catch (emailError) {
     console.error("CONTRACT ISSUE EMAIL OUTCOME UNKNOWN:", emailError);
     const reason = emailError instanceof Error

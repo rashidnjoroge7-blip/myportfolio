@@ -5,6 +5,7 @@ import PrintContractButton from "./print-button";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+export const metadata = { robots: { index: false, follow: false } };
 
 const TOKEN_REGEX = /^[A-Za-z0-9_-]{43}$/;
 

@@ -304,13 +304,14 @@ export async function createContractDraft(formData: FormData): Promise<void> {
 
 
 function escapeContractEmailHtml(value: string) {
-  return value.replace(/[&<>"']/g, (character) => ({
+  const replacements: Record<string, string> = {
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
     '"': "&quot;",
     "'": "&#39;",
-  })[character] ?? character);
+  };
+  return value.replace(/[&<>"']/g, (character) => replacements[character] ?? character);
 }
 
 export async function issueContractToClient(formData: FormData): Promise<void> {

@@ -31,10 +31,10 @@ export async function createContractDraft(formData: FormData): Promise<void> {
   }
 
   if (title.length > 180) {
-    redirect(\`/admin/quotes/\${quoteId}?contractError=invalid-title\`);
+    redirect(`/admin/quotes/${quoteId}?contractError=invalid-title`);
   }
 
-  const fail = () => redirect(\`/admin/quotes/\${quoteId}?contractError=invalid-draft-details\`);
+  const fail = () => redirect(`/admin/quotes/${quoteId}?contractError=invalid-draft-details`);
   const readText = (name: string, maxLength: number, required = false) => {
     const value = String(formData.get(name) ?? "").trim();
     if (value.length > maxLength || (required && !value)) fail();
@@ -48,7 +48,7 @@ export async function createContractDraft(formData: FormData): Promise<void> {
   };
   const validateDate = (value: string) => {
     if (!value) return;
-    const parsedDate = new Date(\`\${value}T00:00:00.000Z\`);
+    const parsedDate = new Date(`${value}T00:00:00.000Z`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value)
       || Number.isNaN(parsedDate.getTime())
       || parsedDate.toISOString().slice(0, 10) !== value) fail();
@@ -62,7 +62,7 @@ export async function createContractDraft(formData: FormData): Promise<void> {
     .maybeSingle();
 
   if (quoteResult.error || !quoteResult.data) {
-    redirect(\`/admin/quotes/\${quoteId}?contractError=failed\`);
+    redirect(`/admin/quotes/${quoteId}?contractError=failed`);
   }
 
   const quote = quoteResult.data;
@@ -82,12 +82,12 @@ export async function createContractDraft(formData: FormData): Promise<void> {
     .maybeSingle();
 
   if (projectResult.error || !projectResult.data) {
-    redirect(\`/admin/quotes/\${quoteId}?contractError=missing-project\`);
+    redirect(`/admin/quotes/${quoteId}?contractError=missing-project`);
   }
   const project = projectResult.data;
 
   if (!project.client_id) {
-    redirect(\`/admin/quotes/\${quoteId}?contractError=missing-client\`);
+    redirect(`/admin/quotes/${quoteId}?contractError=missing-client`);
   }
 
   const clientResult = await supabase
@@ -97,7 +97,7 @@ export async function createContractDraft(formData: FormData): Promise<void> {
     .maybeSingle();
 
   if (clientResult.error || !clientResult.data) {
-    redirect(\`/admin/quotes/\${quoteId}?contractError=missing-client\`);
+    redirect(`/admin/quotes/${quoteId}?contractError=missing-client`);
   }
   const client = clientResult.data;
 
@@ -207,7 +207,7 @@ export async function createContractDraft(formData: FormData): Promise<void> {
     year: "numeric",
   });
   const contractDocument = renderWebsiteServicesAgreement({
-    contractTitle: title || \`\${project.title || quote.project_name || "Digital Services"} Service Agreement\`,
+    contractTitle: title || `${project.title || quote.project_name || "Digital Services"} Service Agreement`,
     createdDate,
     provider,
     client: {
@@ -278,7 +278,7 @@ export async function createContractDraft(formData: FormData): Promise<void> {
 
   if (error || !data) {
     console.error("Unable to create contract draft:", error?.message ?? "No contract returned.");
-    redirect(\`/admin/quotes/\${quoteId}?contractError=\${getContractErrorCode(error?.message ?? "")}\`);
+    redirect(`/admin/quotes/${quoteId}?contractError=${getContractErrorCode(error?.message ?? "")}`);
   }
 
   const result = data as {
@@ -291,11 +291,11 @@ export async function createContractDraft(formData: FormData): Promise<void> {
 
   if (!UUID_REGEX.test(result.contract_id)) {
     console.error("Contract draft RPC returned an invalid contract identifier.");
-    redirect(\`/admin/quotes/\${quoteId}?contractError=failed\`);
+    redirect(`/admin/quotes/${quoteId}?contractError=failed`);
   }
 
   revalidatePath("/admin/contracts");
-  revalidatePath(\`/admin/quotes/\${quoteId}\`);
-  revalidatePath(\`/admin/contracts/\${result.contract_id}\`);
-  redirect(\`/admin/contracts/\${result.contract_id}?created=\${result.created ? "1" : "0"}\`);
+  revalidatePath(`/admin/quotes/${quoteId}`);
+  revalidatePath(`/admin/contracts/${result.contract_id}`);
+  redirect(`/admin/contracts/${result.contract_id}?created=${result.created ? "1" : "0"}`);
 }

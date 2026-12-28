@@ -53,7 +53,7 @@ export async function createContractDraft(formData: FormData): Promise<void> {
   const estimatedStartDate = readText("estimatedStartDate", 10);
   if (estimatedStartDate) {
     const parsedDate = new Date(`${estimatedStartDate}T00:00:00.000Z`);
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(estimatedStartDate)
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(estimatedStartDate)
       || Number.isNaN(parsedDate.getTime())
       || parsedDate.toISOString().slice(0, 10) !== estimatedStartDate) {
       redirect(`/admin/quotes/${quoteId}?contractError=invalid-draft-details`);

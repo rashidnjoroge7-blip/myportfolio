@@ -49,7 +49,7 @@ export default async function AdminContractDetailPage({
     supabase.from("client_projects").select("id, title, status, created_at").eq("id", contract.client_project_id).maybeSingle(),
     supabase.from("quote_requests").select("id, name, email, project_type, project_description, features, timeline, budget_range, quote_amount, quote_currency, quote_valid_until, quote_notes, client_response, client_response_at").eq("id", contract.quote_request_id).maybeSingle(),
     contract.current_version_id
-      ? supabase.from("contract_versions").select("id, version_number, title, scope_snapshot, quote_snapshot, terms_text, total_amount, currency, deposit_percent, balance_percent, document_path, document_sha256, issued_at, expires_at, created_at").eq("id", contract.current_version_id).maybeSingle()
+      ? supabase.from("contract_versions").select("id, version_number, title, scope_snapshot, quote_snapshot, terms_text, template_data, contract_document, total_amount, currency, deposit_percent, balance_percent, document_path, document_sha256, issued_at, expires_at, created_at").eq("id", contract.current_version_id).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
     supabase.from("contract_versions").select("id, version_number, title, created_at, document_sha256").eq("contract_id", id).order("version_number", { ascending: false }),
     supabase.from("contract_signatures").select("id, version_id, signer_role, signer_name, signature_method, consent_text, document_sha256, signed_at").eq("contract_id", id).order("signed_at", { ascending: false }),
@@ -70,7 +70,7 @@ export default async function AdminContractDetailPage({
   const quote = quoteResult.data;
   const version = versionResult.data as (JsonRecord & {
     id: string; version_number: number; title: string; scope_snapshot: JsonRecord;
-    quote_snapshot: JsonRecord; terms_text: string; total_amount: number | string;
+    quote_snapshot: JsonRecord; terms_text: string; template_data: JsonRecord; contract_document: string | null; total_amount: number | string;
     currency: string; deposit_percent: number | string; balance_percent: number | string;
     created_at: string; document_sha256: string | null;
   }) | null;
@@ -156,8 +156,8 @@ export default async function AdminContractDetailPage({
                 </dl>
               </div>
               <div className="mt-5 border-t border-[var(--card-border)] pt-5">
-                <h3 className="text-sm font-semibold text-[var(--text)]">Internal draft terms</h3>
-                <p className="mt-2 whitespace-pre-wrap rounded-xl bg-[var(--bg)] p-4 text-sm leading-6 text-[var(--muted)]">{version?.terms_text || "No terms snapshot is available."}</p>
+                <h3 className="text-sm font-semibold text-[var(--text)]">Internal review notice</h3>
+                <p className="mt-2 whitespace-pre-wrap rounded-xl bg-[var(--bg)] p-4 text-sm leading-6 text-[var(--muted)]">{version?.terms_text || "No internal review notice is available."}</p>
               </div>
               <div className="mt-5 border-t border-[var(--card-border)] pt-5">
                 <h3 className="text-sm font-semibold text-[var(--text)]">Source quotation snapshot</h3>
@@ -166,6 +166,23 @@ export default async function AdminContractDetailPage({
                 <p className="mt-1 text-sm text-[var(--muted)]">Client acceptance recorded: {quote?.client_response_at ? new Date(quote.client_response_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi" }) : "Not available"}</p>
                 <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-[var(--text)]">{getValue(quoteSnapshot, "quote_notes")}</p>
               </div>
+            </section>
+
+            <section className="rounded-2xl border border-[var(--card-border)] bg-[var(--surface)] p-6">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-semibold text-[var(--text)]">Full service agreement · Version 2.0</h2>
+                  <p className="mt-1 text-xs text-[var(--muted)]">Stored document snapshot for this contract version. It will not change if the form or template is later updated.</p>
+                </div>
+                <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300">Internal draft only</span>
+              </div>
+              {version?.contract_document ? (
+                <pre className="mt-5 max-h-[1100px] overflow-auto whitespace-pre-wrap break-words rounded-xl border border-[var(--card-border)] bg-[var(--bg)] p-5 font-sans text-sm leading-7 text-[var(--text)]">{version.contract_document}</pre>
+              ) : (
+                <div className="mt-5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-300">
+                  This is an earlier contract version created before the Version 2.0 document snapshot was introduced. Its original scope and quote snapshots are preserved above.
+                </div>
+              )}
             </section>
 
             <section className="rounded-2xl border border-[var(--card-border)] bg-[var(--surface)] p-6">

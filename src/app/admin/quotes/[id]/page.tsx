@@ -332,6 +332,7 @@ export default async function QuoteDetailPage({
               contractError === "missing-price" ? "A positive approved quotation amount is required." :
               contractError === "currency" ? "The quotation currency is not supported." :
               contractError === "reconcile" ? "An existing contract record needs administrative reconciliation." :
+              contractError === "invalid-draft-details" ? "Check the draft content, percentages and field lengths. The draft was not created." :
               "Check the server logs, then retry only after the underlying issue is resolved."
             }
           </div>
@@ -809,35 +810,105 @@ export default async function QuoteDetailPage({
             ) : canCreateContractDraft ? (
               <form
                 action={createContractDraft}
-                className="space-y-4 rounded-2xl border border-[var(--accent)] bg-[var(--surface)] p-6"
+                className="space-y-5 rounded-2xl border border-[var(--accent)] bg-[var(--surface)] p-6"
               >
                 <input type="hidden" name="quoteId" value={quote.id} />
                 <div>
-                  <h2 className="text-lg font-semibold text-[var(--text)]">Create Contract Draft</h2>
+                  <h2 className="text-lg font-semibold text-[var(--text)]">Prepare Service Agreement Draft</h2>
                   <p className="mt-1 text-sm text-[var(--muted)]">
-                    Creates an internal, versioned snapshot from this accepted quotation. It will not be sent to the client or activate the project.
+                    Complete the proposed delivery and commercial terms. Client identity and the approved quotation amount are taken from the accepted quotation.
                   </p>
                 </div>
-                <div>
-                  <label htmlFor="contractTitle" className="mb-1 block text-sm font-medium text-[var(--text)]">
-                    Contract title
-                  </label>
-                  <input
-                    id="contractTitle"
-                    name="contractTitle"
-                    maxLength={180}
-                    defaultValue={`${quote.name} - ${quote.project_type} Service Agreement`}
-                    className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--bg)] px-3 py-3 text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
-                  />
+
+                <div className="rounded-xl border border-[var(--card-border)] bg-[var(--bg)] p-4 text-sm">
+                  <p className="font-semibold text-[var(--text)]">Source quotation</p>
+                  <p className="mt-1 text-[var(--muted)]">{formattedAmount || "Approved quotation amount unavailable"} · {quote.name} · {quote.project_type}</p>
+                  <p className="mt-1 text-xs text-[var(--muted)]">The amount is locked to the accepted quotation. Update the quotation through its normal revision process if the commercial total is wrong.</p>
                 </div>
-                <button
-                  type="submit"
-                  className="w-full rounded-lg bg-[var(--accent)] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--accent-2)]"
-                >
-                  Create Internal Draft
+
+                <div>
+                  <h3 className="text-sm font-semibold text-[var(--text)]">1. Agreement and scope</h3>
+                  <label htmlFor="contractTitle" className="mb-1 mt-3 block text-sm font-medium text-[var(--text)]">Contract title</label>
+                  <input id="contractTitle" name="contractTitle" maxLength={180} defaultValue={`${quote.name} - ${quote.project_type} Service Agreement`} className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--bg)] px-3 py-3 text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]" />
+
+                  <label htmlFor="scopeOfWork" className="mb-1 mt-4 block text-sm font-medium text-[var(--text)]">Scope of work</label>
+                  <textarea id="scopeOfWork" name="scopeOfWork" rows={5} required maxLength={8000} defaultValue={quote.project_description || ""} placeholder="Describe the services and work to be performed." className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--bg)] px-3 py-3 text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]" />
+
+                  <label htmlFor="deliverables" className="mb-1 mt-4 block text-sm font-medium text-[var(--text)]">Deliverables</label>
+                  <textarea id="deliverables" name="deliverables" rows={4} required maxLength={8000} defaultValue={quote.features || estimatorDetails?.features?.map((feature) => featureLabels[feature] || feature).join("\n") || ""} placeholder="List the specific items, pages, modules, files or services to be handed over." className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--bg)] px-3 py-3 text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]" />
+
+                  <label htmlFor="exclusions" className="mb-1 mt-4 block text-sm font-medium text-[var(--text)]">Exclusions and items not included</label>
+                  <textarea id="exclusions" name="exclusions" rows={3} maxLength={6000} placeholder="List items not covered by this price, such as paid licences, copywriting or additional integrations, where applicable." className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--bg)] px-3 py-3 text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]" />
+                </div>
+
+                <div className="border-t border-[var(--card-border)] pt-5">
+                  <h3 className="text-sm font-semibold text-[var(--text)]">2. Timeline and delivery milestones</h3>
+                  <label htmlFor="estimatedStartDate" className="mb-1 mt-3 block text-sm font-medium text-[var(--text)]">Proposed start date</label>
+                  <input id="estimatedStartDate" name="estimatedStartDate" type="date" className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--bg)] px-3 py-3 text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]" />
+
+                  <label htmlFor="timeline" className="mb-1 mt-4 block text-sm font-medium text-[var(--text)]">Estimated delivery duration</label>
+                  <input id="timeline" name="timeline" required maxLength={500} defaultValue={quote.timeline || ""} placeholder="e.g. 6–8 weeks from project commencement" className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--bg)] px-3 py-3 text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]" />
+
+                  <label htmlFor="milestones" className="mb-1 mt-4 block text-sm font-medium text-[var(--text)]">Milestones and delivery stages</label>
+                  <textarea id="milestones" name="milestones" rows={5} required maxLength={6000} defaultValue={"1. Discovery and requirements confirmation\n2. Design and prototype approval\n3. Development and internal testing\n4. Client review and acceptance testing\n5. Launch and handover"} className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--bg)] px-3 py-3 text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]" />
+                  <p className="mt-1 text-xs text-[var(--muted)]">Suggested stages only. Edit them to match this project's actual delivery plan.</p>
+                </div>
+
+                <div className="border-t border-[var(--card-border)] pt-5">
+                  <h3 className="text-sm font-semibold text-[var(--text)]">3. Fees and payment schedule</h3>
+                  <div className="mt-3 rounded-xl bg-[var(--bg)] p-4">
+                    <p className="text-xs text-[var(--muted)]">Approved quotation total</p>
+                    <p className="mt-1 text-xl font-bold text-[var(--text)]">{formattedAmount}</p>
+                  </div>
+                  <label htmlFor="depositPercent" className="mb-1 mt-4 block text-sm font-medium text-[var(--text)]">Deposit percentage</label>
+                  <div className="flex items-center gap-3">
+                    <input id="depositPercent" name="depositPercent" type="number" min="1" max="99" step="1" required defaultValue="50" className="w-28 rounded-lg border border-[var(--card-border)] bg-[var(--bg)] px-3 py-3 text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]" />
+                    <span className="text-sm text-[var(--muted)]">% deposit · remaining balance is calculated automatically</span>
+                  </div>
+                  <label htmlFor="depositDue" className="mb-1 mt-4 block text-sm font-medium text-[var(--text)]">When is the deposit due?</label>
+                  <input id="depositDue" name="depositDue" required maxLength={500} defaultValue="Before project commencement" className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--bg)] px-3 py-3 text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]" />
+                  <label htmlFor="balanceDue" className="mb-1 mt-4 block text-sm font-medium text-[var(--text)]">When is the remaining balance due?</label>
+                  <input id="balanceDue" name="balanceDue" required maxLength={500} defaultValue="After final acceptance and before production handover" className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--bg)] px-3 py-3 text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]" />
+                  <p className="mt-2 text-xs text-[var(--muted)]">These are proposed payment triggers. Confirm them before the agreement is approved.</p>
+                </div>
+
+                <div className="border-t border-[var(--card-border)] pt-5">
+                  <h3 className="text-sm font-semibold text-[var(--text)]">4. Revisions, responsibilities and support</h3>
+                  <label htmlFor="revisionRounds" className="mb-1 mt-3 block text-sm font-medium text-[var(--text)]">Included revision rounds</label>
+                  <input id="revisionRounds" name="revisionRounds" type="number" min="0" max="10" step="1" defaultValue="2" className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--bg)] px-3 py-3 text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]" />
+                  <p className="mt-1 text-xs text-[var(--muted)]">Proposed allowance. Define what counts as a revision during legal and commercial review.</p>
+
+                  <label htmlFor="clientResponsibilities" className="mb-1 mt-4 block text-sm font-medium text-[var(--text)]">Client responsibilities</label>
+                  <textarea id="clientResponsibilities" name="clientResponsibilities" rows={4} required maxLength={6000} defaultValue="Provide required content, brand assets, account access, feedback and approvals needed to complete the agreed work." className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--bg)] px-3 py-3 text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]" />
+
+                  <label htmlFor="changeRequestProcess" className="mb-1 mt-4 block text-sm font-medium text-[var(--text)]">Out-of-scope change process</label>
+                  <textarea id="changeRequestProcess" name="changeRequestProcess" rows={3} required maxLength={4000} defaultValue="Work outside the agreed scope should be documented, separately estimated and approved before it is scheduled or started." className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--bg)] px-3 py-3 text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]" />
+
+                  <label htmlFor="supportDays" className="mb-1 mt-4 block text-sm font-medium text-[var(--text)]">Proposed post-launch support period (days)</label>
+                  <input id="supportDays" name="supportDays" type="number" min="0" max="365" step="1" defaultValue="30" className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--bg)] px-3 py-3 text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]" />
+
+                  <label htmlFor="hostingResponsibility" className="mb-1 mt-4 block text-sm font-medium text-[var(--text)]">Hosting and domain responsibility</label>
+                  <select id="hostingResponsibility" name="hostingResponsibility" defaultValue="to_be_agreed" className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--bg)] px-3 py-3 text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]">
+                    <option value="to_be_agreed">To be agreed</option><option value="client">Client</option><option value="unihost">UniHost Technologies</option>
+                  </select>
+
+                  <label htmlFor="thirdPartyCostsResponsibility" className="mb-1 mt-4 block text-sm font-medium text-[var(--text)]">Third-party services and licence costs</label>
+                  <select id="thirdPartyCostsResponsibility" name="thirdPartyCostsResponsibility" defaultValue="to_be_agreed" className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--bg)] px-3 py-3 text-sm text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]">
+                    <option value="to_be_agreed">To be agreed</option><option value="client">Client</option><option value="unihost">UniHost Technologies</option>
+                  </select>
+                </div>
+
+                <div className="border-t border-[var(--card-border)] pt-5">
+                  <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs leading-5 text-amber-800 dark:text-amber-300">
+                    Internal preparation only. These fields record proposed business terms; they are not legal advice or approved legal clauses. Governing law, intellectual property, confidentiality, data protection, liability, termination and dispute-resolution terms must be reviewed and approved before client issue. This form does not send, publish or sign the contract.
+                  </div>
+                </div>
+
+                <button type="submit" className="w-full rounded-lg bg-[var(--accent)] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--accent-2)]">
+                  Create Detailed Internal Draft
                 </button>
                 <p className="text-center text-xs leading-5 text-[var(--muted)]">
-                  Requires an accepted quotation, a linked client profile and a draft client project.
+                  Requires an accepted quotation, a linked client profile and a draft client project. Creating this draft will not activate the project.
                 </p>
               </form>
             ) : quote.client_response === "accepted" && existingProject?.status === "active" ? (

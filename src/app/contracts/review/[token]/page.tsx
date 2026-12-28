@@ -45,7 +45,7 @@ export default async function ClientContractReviewPage({
   const [contractResult, versionResult] = await Promise.all([
     supabase
       .from("contracts")
-      .select("id, contract_number, status, current_version_id, client_project_id")
+      .select("id, contract_number, status, current_version_id, client_project_id, client_id")
       .eq("id", issue.contract_id)
       .maybeSingle(),
     supabase
@@ -79,17 +79,15 @@ export default async function ClientContractReviewPage({
           .maybeSingle()
       : Promise.resolve({ data: null, error: null }),
     supabase
-      .from("contracts")
-      .select("clients(full_name, email)")
-      .eq("id", issue.contract_id)
+      .from("clients")
+      .select("full_name")
+      .eq("id", contractResult.data?.client_id)
       .maybeSingle(),
   ]);
 
   const contract = contractResult.data;
   const version = versionResult.data;
-  const clientName =
-    (clientResult.data as { clients?: { full_name?: string | null } | null } | null)
-      ?.clients?.full_name || "Client";
+  const clientName = clientResult.data?.full_name || "Client";
   const projectName = projectResult.data?.title || version.title;
   const expiryDate = new Date(issue.token_expires_at).toLocaleString("en-KE", {
     dateStyle: "long",

@@ -119,7 +119,9 @@ export default async function AdminContractDetailPage({
               </div>
               <div className="mt-5 grid gap-4 sm:grid-cols-2">
                 <div><p className="text-xs text-[var(--muted)]">Quotation amount</p><p className="mt-1 text-xl font-bold text-[var(--text)]">{version ? new Intl.NumberFormat("en-KE", { style: "currency", currency: version.currency }).format(Number(version.total_amount)) : "Unavailable"}</p></div>
-                <div><p className="text-xs text-[var(--muted)]">Draft payment split</p><p className="mt-1 font-semibold text-[var(--text)]">{version ? `${version.deposit_percent}% deposit / ${version.balance_percent}% balance` : "Unavailable"}</p><p className="mt-1 text-xs text-[var(--muted)]">Proposed default only; must be confirmed before review.</p></div>
+                <div><p className="text-xs text-[var(--muted)]">Proposed payment split</p><p className="mt-1 font-semibold text-[var(--text)]">{version ? `${version.deposit_percent}% deposit / ${version.balance_percent}% balance` : "Unavailable"}</p><p className="mt-1 text-xs text-[var(--muted)]">Proposed only; confirm before approval.</p></div>
+                {version && <div><p className="text-xs text-[var(--muted)]">Deposit amount</p><p className="mt-1 font-semibold text-[var(--text)]">{new Intl.NumberFormat("en-KE", { style: "currency", currency: version.currency }).format(Number(version.total_amount) * Number(version.deposit_percent) / 100)}</p><p className="mt-1 text-xs text-[var(--muted)]">{getString((scope.payment_terms as JsonRecord) || {}, "deposit_due") || "Payment trigger not provided"}</p></div>}
+                {version && <div><p className="text-xs text-[var(--muted)]">Balance amount</p><p className="mt-1 font-semibold text-[var(--text)]">{new Intl.NumberFormat("en-KE", { style: "currency", currency: version.currency }).format(Number(version.total_amount) * Number(version.balance_percent) / 100)}</p><p className="mt-1 text-xs text-[var(--muted)]">{getString((scope.payment_terms as JsonRecord) || {}, "balance_due") || "Payment trigger not provided"}</p></div>}
               </div>
               <div className="mt-5 border-t border-[var(--card-border)] pt-5">
                 <h3 className="text-sm font-semibold text-[var(--text)]">Scope snapshot</h3>
@@ -128,6 +130,22 @@ export default async function AdminContractDetailPage({
                   <div><dt className="text-[var(--muted)]">Timeline</dt><dd className="mt-1 text-[var(--text)]">{getValue(scope, "timeline")}</dd></div>
                   <div className="sm:col-span-2"><dt className="text-[var(--muted)]">Description</dt><dd className="mt-1 whitespace-pre-wrap leading-6 text-[var(--text)]">{getValue(scope, "project_description")}</dd></div>
                   <div className="sm:col-span-2"><dt className="text-[var(--muted)]">Features</dt><dd className="mt-1 whitespace-pre-wrap leading-6 text-[var(--text)]">{getValue(scope, "features")}</dd></div>
+                </dl>
+              </div>
+              <div className="mt-5 border-t border-[var(--card-border)] pt-5">
+                <h3 className="text-sm font-semibold text-[var(--text)]">Detailed delivery terms</h3>
+                <dl className="mt-3 grid gap-4 text-sm sm:grid-cols-2">
+                  <div className="sm:col-span-2"><dt className="text-[var(--muted)]">Scope of work</dt><dd className="mt-1 whitespace-pre-wrap leading-6 text-[var(--text)]">{getValue(scope, "scope_of_work")}</dd></div>
+                  <div className="sm:col-span-2"><dt className="text-[var(--muted)]">Deliverables</dt><dd className="mt-1 whitespace-pre-wrap leading-6 text-[var(--text)]">{getValue(scope, "deliverables")}</dd></div>
+                  <div className="sm:col-span-2"><dt className="text-[var(--muted)]">Exclusions</dt><dd className="mt-1 whitespace-pre-wrap leading-6 text-[var(--text)]">{getValue(scope, "exclusions")}</dd></div>
+                  <div><dt className="text-[var(--muted)]">Proposed start date</dt><dd className="mt-1 text-[var(--text)]">{getValue(scope, "estimated_start_date")}</dd></div>
+                  <div><dt className="text-[var(--muted)]">Included revision rounds</dt><dd className="mt-1 text-[var(--text)]">{getValue(scope, "revision_rounds")}</dd></div>
+                  <div><dt className="text-[var(--muted)]">Post-launch support</dt><dd className="mt-1 text-[var(--text)]">{getValue(scope, "support_days")} days (proposed)</dd></div>
+                  <div><dt className="text-[var(--muted)]">Hosting and domain</dt><dd className="mt-1 text-[var(--text)]">{getValue(scope, "hosting_responsibility")}</dd></div>
+                  <div><dt className="text-[var(--muted)]">Third-party costs</dt><dd className="mt-1 text-[var(--text)]">{getValue(scope, "third_party_costs_responsibility")}</dd></div>
+                  <div className="sm:col-span-2"><dt className="text-[var(--muted)]">Delivery milestones</dt><dd className="mt-1 whitespace-pre-wrap leading-6 text-[var(--text)]">{getValue(scope, "milestones")}</dd></div>
+                  <div className="sm:col-span-2"><dt className="text-[var(--muted)]">Client responsibilities</dt><dd className="mt-1 whitespace-pre-wrap leading-6 text-[var(--text)]">{getValue(scope, "client_responsibilities")}</dd></div>
+                  <div className="sm:col-span-2"><dt className="text-[var(--muted)]">Change-request process</dt><dd className="mt-1 whitespace-pre-wrap leading-6 text-[var(--text)]">{getValue(scope, "change_request_process")}</dd></div>
                 </dl>
               </div>
               <div className="mt-5 border-t border-[var(--card-border)] pt-5">

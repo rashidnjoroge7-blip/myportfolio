@@ -321,7 +321,7 @@ export async function issueContractToClient(formData: FormData): Promise<void> {
   const confirmedRecipientEmail = String(formData.get("confirmRecipientEmail") ?? "").trim().toLowerCase();
   const expirationDays = Number(formData.get("expirationDays") ?? 14);
 
-  const fail = (reason: string) =>
+  const fail = (reason: string): never =>
     redirect("/admin/contracts/" + encodeURIComponent(contractId) + "?issueError=" + reason);
 
   if (!UUID_REGEX.test(contractId)) {

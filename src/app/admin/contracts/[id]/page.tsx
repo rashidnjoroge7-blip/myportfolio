@@ -75,6 +75,10 @@ export default async function AdminContractDetailPage({
     created_at: string; document_sha256: string | null;
   }) | null;
   const scope = version?.scope_snapshot ?? {};
+  const templateData = version?.template_data ?? {};
+  const financeTerms = (templateData.finance && typeof templateData.finance === "object"
+    ? templateData.finance
+    : {}) as JsonRecord;
   const quoteSnapshot = version?.quote_snapshot ?? {};
   const signatures = signaturesResult.data ?? [];
   const events = eventsResult.data ?? [];
@@ -126,10 +130,26 @@ export default async function AdminContractDetailPage({
               </div>
               <div className="mt-5 grid gap-4 sm:grid-cols-2">
                 <div><p className="text-xs text-[var(--muted)]">Quotation amount</p><p className="mt-1 text-xl font-bold text-[var(--text)]">{version ? new Intl.NumberFormat("en-KE", { style: "currency", currency: version.currency }).format(Number(version.total_amount)) : "Unavailable"}</p></div>
-                <div><p className="text-xs text-[var(--muted)]">Proposed payment split</p><p className="mt-1 font-semibold text-[var(--text)]">{version ? `${version.deposit_percent}% deposit / ${version.balance_percent}% balance` : "Unavailable"}</p><p className="mt-1 text-xs text-[var(--muted)]">Proposed only; confirm before approval.</p></div>
-                {version && <div><p className="text-xs text-[var(--muted)]">Deposit amount</p><p className="mt-1 font-semibold text-[var(--text)]">{new Intl.NumberFormat("en-KE", { style: "currency", currency: version.currency }).format(Number(version.total_amount) * Number(version.deposit_percent) / 100)}</p><p className="mt-1 text-xs text-[var(--muted)]">{getString((scope.payment_terms as JsonRecord) || {}, "deposit_due") || "Payment trigger not provided"}</p></div>}
-                {version && <div><p className="text-xs text-[var(--muted)]">Balance amount</p><p className="mt-1 font-semibold text-[var(--text)]">{new Intl.NumberFormat("en-KE", { style: "currency", currency: version.currency }).format(Number(version.total_amount) * Number(version.balance_percent) / 100)}</p><p className="mt-1 text-xs text-[var(--muted)]">{getString((scope.payment_terms as JsonRecord) || {}, "balance_due") || "Payment trigger not provided"}</p></div>}
+                <div><p className="text-xs text-[var(--muted)]">VAT treatment</p><p className="mt-1 font-semibold text-[var(--text)]">{getString(financeTerms, "vatTreatment") || "To be confirmed"}</p><p className="mt-1 text-xs text-[var(--muted)]">Draft entry only; verify before approval.</p></div>
               </div>
+              {version && (
+                <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                  {[
+                    { label: "Initial deposit", key: "initialDepositPercent", due: "initialDepositDue" },
+                    { label: "Development milestone", key: "developmentMilestonePercent", due: "developmentPaymentDue" },
+                    { label: "Final payment", key: "finalPaymentPercent", due: "finalPaymentDue" },
+                  ].map((item) => {
+                    const percent = Number(financeTerms[item.key] ?? 0);
+                    return (
+                      <div key={item.key} className="rounded-xl bg-[var(--bg)] p-3">
+                        <p className="text-xs text-[var(--muted)]">{item.label}</p>
+                        <p className="mt-1 font-semibold text-[var(--text)]">{percent}% · {new Intl.NumberFormat("en-KE", { style: "currency", currency: version.currency }).format(Number(version.total_amount) * percent / 100)}</p>
+                        <p className="mt-2 text-xs leading-5 text-[var(--muted)]">{getString(financeTerms, item.due) || "Payment trigger not provided"}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
               <div className="mt-5 border-t border-[var(--card-border)] pt-5">
                 <h3 className="text-sm font-semibold text-[var(--text)]">Scope snapshot</h3>
                 <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">

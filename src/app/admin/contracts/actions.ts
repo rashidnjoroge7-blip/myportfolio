@@ -344,11 +344,11 @@ export async function issueContractToClient(formData: FormData): Promise<void> {
 
   if (contractError || !contract) {
     console.error("CONTRACT ISSUE LOOKUP ERROR:", contractError);
-    fail("not-found");
+    redirect("/admin/contracts/" + encodeURIComponent(contractId) + "?issueError=not-found");
   }
 
   if (contract.status !== "draft" || !contract.current_version_id) {
-    fail("not-draft");
+    redirect("/admin/contracts/" + encodeURIComponent(contractId) + "?issueError=not-draft");
   }
 
   const [versionResult, clientResult, projectResult, quoteResult] = await Promise.all([
@@ -378,7 +378,7 @@ export async function issueContractToClient(formData: FormData): Promise<void> {
       version: versionResult.error?.message,
       client: clientResult.error?.message,
     });
-    fail("details-unavailable");
+    redirect("/admin/contracts/" + encodeURIComponent(contractId) + "?issueError=details-unavailable");
   }
 
   const version = versionResult.data;
@@ -391,7 +391,7 @@ export async function issueContractToClient(formData: FormData): Promise<void> {
       project: projectResult.error?.message,
       quote: quoteResult.error?.message,
     });
-    fail("details-unavailable");
+    redirect("/admin/contracts/" + encodeURIComponent(contractId) + "?issueError=details-unavailable");
   }
 
   const recipientEmail = String(client.email ?? "").trim().toLowerCase();

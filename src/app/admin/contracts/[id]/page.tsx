@@ -16,6 +16,13 @@ function getValue(record: JsonRecord | null | undefined, key: string) {
   return value === null || value === undefined || value === "" ? "Not provided" : String(value);
 }
 
+function responsibilityLabel(value: string) {
+  if (value === "client") return "Client";
+  if (value === "unihost") return "UniHost Technologies";
+  if (value === "to_be_agreed") return "To be agreed";
+  return "Not specified";
+}
+
 export default async function AdminContractDetailPage({
   params,
   searchParams,
@@ -140,9 +147,9 @@ export default async function AdminContractDetailPage({
                   <div className="sm:col-span-2"><dt className="text-[var(--muted)]">Exclusions</dt><dd className="mt-1 whitespace-pre-wrap leading-6 text-[var(--text)]">{getValue(scope, "exclusions")}</dd></div>
                   <div><dt className="text-[var(--muted)]">Proposed start date</dt><dd className="mt-1 text-[var(--text)]">{getValue(scope, "estimated_start_date")}</dd></div>
                   <div><dt className="text-[var(--muted)]">Included revision rounds</dt><dd className="mt-1 text-[var(--text)]">{getValue(scope, "revision_rounds")}</dd></div>
-                  <div><dt className="text-[var(--muted)]">Post-launch support</dt><dd className="mt-1 text-[var(--text)]">{getValue(scope, "support_days")} days (proposed)</dd></div>
-                  <div><dt className="text-[var(--muted)]">Hosting and domain</dt><dd className="mt-1 text-[var(--text)]">{getValue(scope, "hosting_responsibility")}</dd></div>
-                  <div><dt className="text-[var(--muted)]">Third-party costs</dt><dd className="mt-1 text-[var(--text)]">{getValue(scope, "third_party_costs_responsibility")}</dd></div>
+                  <div><dt className="text-[var(--muted)]">Post-launch support</dt><dd className="mt-1 text-[var(--text)]">{scope.support_days === null || scope.support_days === undefined ? "Not specified" : `${getValue(scope, "support_days")} days (proposed)`}</dd></div>
+                  <div><dt className="text-[var(--muted)]">Hosting and domain</dt><dd className="mt-1 text-[var(--text)]">{responsibilityLabel(getString(scope, "hosting_responsibility"))}</dd></div>
+                  <div><dt className="text-[var(--muted)]">Third-party costs</dt><dd className="mt-1 text-[var(--text)]">{responsibilityLabel(getString(scope, "third_party_costs_responsibility"))}</dd></div>
                   <div className="sm:col-span-2"><dt className="text-[var(--muted)]">Delivery milestones</dt><dd className="mt-1 whitespace-pre-wrap leading-6 text-[var(--text)]">{getValue(scope, "milestones")}</dd></div>
                   <div className="sm:col-span-2"><dt className="text-[var(--muted)]">Client responsibilities</dt><dd className="mt-1 whitespace-pre-wrap leading-6 text-[var(--text)]">{getValue(scope, "client_responsibilities")}</dd></div>
                   <div className="sm:col-span-2"><dt className="text-[var(--muted)]">Change-request process</dt><dd className="mt-1 whitespace-pre-wrap leading-6 text-[var(--text)]">{getValue(scope, "change_request_process")}</dd></div>

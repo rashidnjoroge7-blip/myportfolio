@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { notFound } from "next/navigation";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import PrintContractButton from "./print-button";
+import { submitContractReviewResponse } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -21,10 +22,13 @@ function formatMoney(amount: number | string, currency: string) {
 
 export default async function ClientContractReviewPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ token: string }>;
+  searchParams: Promise<{ responseError?: string }>;
 }) {
   const { token } = await params;
+  const { responseError } = await searchParams;
   if (!TOKEN_REGEX.test(token)) notFound();
 
   const tokenHash = createHash("sha256").update(token, "utf8").digest("hex");
@@ -78,7 +82,7 @@ export default async function ClientContractReviewPage({
     notFound();
   }
 
-  const [projectResult, clientResult] = await Promise.all([
+  const [projectResult, clientResult, responseResult] = await Promise.all([
     contractResult.data.client_project_id
       ? supabase
           .from("client_projects")
@@ -91,8 +95,19 @@ export default async function ClientContractReviewPage({
       .select("full_name")
       .eq("id", contractResult.data?.client_id)
       .maybeSingle(),
+    supabase
+      .from("contract_review_responses")
+      .select("id, recipient_email, reviewer_name, decision, comments, created_at")
+      .eq("issue_id", issue.id)
+      .maybeSingle(),
   ]);
 
+  if (responseResult.error) {
+    console.error("Unable to load contract review response.", responseResult.error.message);
+    notFound();
+  }
+
+  const response = responseResult.data;
   const contract = contractResult.data;
   const version = versionResult.data;
   const clientName = clientResult.data?.full_name || "Client";
@@ -178,6 +193,124 @@ export default async function ClientContractReviewPage({
             {version.issued_document}
           </pre>
         </article>
+
+        <section id="client-response" className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm print:hidden">
+          {response ? (
+            <>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Response recorded</p>
+              <h2 className="mt-2 text-xl font-bold text-slate-900">
+                {response.decision === "revision_requested"
+                  ? "Revision request submitted"
+                  : "Terms confirmed for the next signing step"}
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-slate-700">
+                Submitted by {response.reviewer_name} for {response.recipient_email} on{" "}
+                {new Date(response.created_at).toLocaleString("en-KE", {
+                  dateStyle: "long",
+                  timeStyle: "short",
+                  timeZone: "Africa/Nairobi",
+                })}.
+              </p>
+              {response.comments ? (
+                <div className="mt-4 rounded-xl bg-slate-50 p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Comments submitted</p>
+                  <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-800">{response.comments}</p>
+                </div>
+              ) : null}
+              <p className="mt-4 text-sm leading-6 text-slate-600">
+                {response.decision === "revision_requested"
+                  ? "Your comments have been recorded for the provider to review. A revised agreement, if required, will be issued separately."
+                  : "Your response confirms that the agreement terms are acceptable for the next signing step. No electronic signature has been applied and the agreement is not executed."}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Client response</p>
+              <h2 className="mt-2 text-xl font-bold text-slate-900">Submit your review decision</h2>
+              <p className="mt-2 text-sm leading-6 text-slate-700">
+                After reading the complete agreement above, you can request revisions or confirm that the terms are acceptable for the next signing step.
+              </p>
+
+              {responseError ? (
+                <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm leading-5 text-red-800">
+                  {responseError === "invalid-name" ? "Enter your full name (2 to 160 characters)." :
+                   responseError === "invalid-decision" ? "Choose a valid response using one of the buttons below." :
+                   responseError === "comments-required" ? "Please add comments describing the revisions you are requesting." :
+                   responseError === "comments-too-long" ? "Your comments exceed the 5,000-character limit." :
+                   responseError === "acknowledgement-required" ? "Confirm the acknowledgement before submitting your response." :
+                   responseError === "already-submitted" ? "A response has already been submitted for this review link." :
+                   responseError === "link-expired" ? "This review link has expired or is no longer active. Contact the provider for assistance." :
+                   responseError === "review-closed" ? "This contract is no longer awaiting a response. Contact the provider if you need help." :
+                   "Your response could not be recorded. Please try again or contact the provider."}
+                </p>
+              ) : null}
+
+              <form action={submitContractReviewResponse} className="mt-5 space-y-4">
+                <input type="hidden" name="token" value={token} />
+                <div>
+                  <label htmlFor="reviewerName" className="mb-1 block text-sm font-medium text-slate-800">Your full name</label>
+                  <input
+                    id="reviewerName"
+                    name="reviewerName"
+                    type="text"
+                    required
+                    minLength={2}
+                    maxLength={160}
+                    autoComplete="name"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-slate-700"
+                    placeholder="Enter your full name"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="reviewComments" className="mb-1 block text-sm font-medium text-slate-800">
+                    Comments or requested changes
+                  </label>
+                  <textarea
+                    id="reviewComments"
+                    name="comments"
+                    rows={6}
+                    maxLength={5000}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm leading-6 text-slate-900 outline-none focus:border-slate-700"
+                    placeholder="Required when requesting revisions. Optional when confirming the terms are acceptable."
+                  />
+                  <p className="mt-1 text-xs text-slate-500">Maximum 5,000 characters.</p>
+                </div>
+                <label className="flex items-start gap-3 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-700">
+                  <input
+                    type="checkbox"
+                    name="acknowledgedNotSignature"
+                    required
+                    className="mt-1 h-4 w-4 shrink-0 rounded border-slate-300"
+                  />
+                  <span>
+                    I understand that this records a review response only. It is not an electronic signature,
+                    does not sign the agreement, and does not make the agreement executed. The name I enter
+                    is self-reported; access to this private link does not independently verify my identity
+                    or authority to bind the client.
+                  </span>
+                </label>
+                <div className="flex flex-col gap-3 sm:flex-row">
+                  <button
+                    type="submit"
+                    name="decision"
+                    value="revision_requested"
+                    className="flex-1 rounded-lg border border-slate-400 px-4 py-3 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+                  >
+                    Request revisions
+                  </button>
+                  <button
+                    type="submit"
+                    name="decision"
+                    value="accepted_for_signature"
+                    className="flex-1 rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-700"
+                  >
+                    Confirm terms for signing
+                  </button>
+                </div>
+              </form>
+            </>
+          )}
+        </section>
 
         <footer className="mt-6 text-center text-xs leading-5 text-slate-500 print:hidden">
           Secure review page · Contract content is a fixed version snapshot ·

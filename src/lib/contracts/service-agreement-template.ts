@@ -80,9 +80,9 @@ function percentageAmount(total: number, percentage: number, currency: string): 
   return formatMoney((total * percentage) / 100, currency);
 }
 
-function responsibility(value: string): string {
+function responsibility(value: string, providerName: string): string {
   if (value === "client") return "The Client";
-  if (value === "unihost") return "The Developer / UniHost Technologies";
+  if (value === "unihost") return "The Developer / " + field(providerName, "Developer Business Name");
   return "To be agreed by the Parties before approval";
 }
 
@@ -153,6 +153,8 @@ export function renderWebsiteServicesAgreement(input: ServiceAgreementInput): st
     "## 2. PROJECT INFORMATION",
     "",
     "The Client engages the Developer to provide website design, software development, e-commerce implementation or other agreed digital services.",
+    "",
+    "**Agreement Title:** " + field(input.contractTitle, "Agreement Title"),
     "",
     "**Project Name:** " + field(project.name, "Project Name"),
     "",
@@ -409,8 +411,8 @@ export function renderWebsiteServicesAgreement(input: ServiceAgreementInput): st
     "",
     "The Parties shall agree on who will own and manage the domain, hosting account and relevant subscriptions.",
     "",
-    "- Hosting and domain responsibility: " + responsibility(delivery.hostingResponsibility),
-    "- Third-party services and licence costs: " + responsibility(delivery.thirdPartyCostsResponsibility),
+    "- Hosting and domain responsibility: " + responsibility(delivery.hostingResponsibility, p.businessName),
+    "- Third-party services and licence costs: " + responsibility(delivery.thirdPartyCostsResponsibility, p.businessName),
     "",
     "Where possible, accounts shall be registered in the Client's name.",
     "",

@@ -254,7 +254,7 @@ export async function createContractDraft(formData: FormData): Promise<void> {
       finalPaymentDue: financeDetails.finalPaymentDue,
     },
     delivery: {
-      expectedStartDate,
+      expectedStartDate: estimatedStartDate,
       expectedCompletionDate,
       duration: draftDetails.timeline,
       milestones: draftDetails.milestones,

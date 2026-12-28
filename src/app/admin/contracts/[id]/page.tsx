@@ -53,7 +53,7 @@ export default async function AdminContractDetailPage({
 
   if (error || !contract) notFound();
 
-  const [clientResult, projectResult, quoteResult, versionResult, versionsResult, signaturesResult, eventsResult, issuesResult] = await Promise.all([
+  const [clientResult, projectResult, quoteResult, versionResult, versionsResult, signaturesResult, eventsResult, issuesResult, reviewResponsesResult] = await Promise.all([
     supabase.from("clients").select("id, full_name, email, company_name, phone").eq("id", contract.client_id).maybeSingle(),
     supabase.from("client_projects").select("id, title, status, created_at").eq("id", contract.client_project_id).maybeSingle(),
     supabase.from("quote_requests").select("id, name, email, project_type, project_description, features, timeline, budget_range, quote_amount, quote_currency, quote_valid_until, quote_notes, client_response, client_response_at").eq("id", contract.quote_request_id).maybeSingle(),
@@ -64,6 +64,7 @@ export default async function AdminContractDetailPage({
     supabase.from("contract_signatures").select("id, version_id, signer_role, signer_name, signature_method, consent_text, document_sha256, signed_at").eq("contract_id", id).order("signed_at", { ascending: false }),
     supabase.from("contract_events").select("id, event_type, actor_role, client_visible, details, created_at").eq("contract_id", id).order("created_at", { ascending: false }),
     supabase.from("contract_issues").select("id, status, recipient_email, token_expires_at, provider_message_id, sent_at, approved_by_email, approved_at, failure_reason, created_at").eq("contract_id", id).order("created_at", { ascending: false }),
+    supabase.from("contract_review_responses").select("id, issue_id, version_id, recipient_email, reviewer_name, decision, comments, acknowledged_not_signature, created_at").eq("contract_id", id).order("created_at", { ascending: false }),
   ]);
 
   if (clientResult.error || projectResult.error || quoteResult.error || versionResult.error) {
@@ -94,6 +95,7 @@ export default async function AdminContractDetailPage({
   const events = eventsResult.data ?? [];
   const versions = versionsResult.data ?? [];
   const issues = issuesResult.data ?? [];
+  const reviewResponses = reviewResponsesResult.data ?? [];
   const latestIssue = issues[0] ?? null;
   const canIssueContract = contract.status === "draft"
     && Boolean(version?.contract_document)
@@ -271,9 +273,10 @@ export default async function AdminContractDetailPage({
               <dl className="mt-4 space-y-3 text-sm">
                 <div className="flex justify-between gap-3"><dt className="text-[var(--muted)]">Client signatures</dt><dd className="font-medium text-[var(--text)]">{signatures.filter(s => s.signer_role === "client").length}</dd></div>
                 <div className="flex justify-between gap-3"><dt className="text-[var(--muted)]">UniHost signatures</dt><dd className="font-medium text-[var(--text)]">{signatures.filter(s => s.signer_role === "unihost").length}</dd></div>
-                <div className="flex justify-between gap-3"><dt className="text-[var(--muted)]">Audit events</dt><dd className="font-medium text-[var(--text)]">{events.length}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-[var(--muted)]">Client review responses</dt><dd className="font-medium text-[var(--text)]">{reviewResponses.length}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-[var(--muted)]">Audit events</dt><dd className="font-medium text-[var(--text)]">{events.length}</dd></div>
               </dl>
-              <p className="mt-4 text-xs leading-5 text-[var(--muted)]">No signature action is available yet. Client acceptance and electronic signing will be added as separate, auditable steps after the issue-and-review stage.</p>
+              <p className="mt-4 text-xs leading-5 text-[var(--muted)]">A client may request revisions or confirm that the terms are acceptable for the next signing step. That review response is recorded separately and does not create an electronic signature or execute the agreement. Electronic signing remains a separate stage.</p>
             </section>
 
             <section className="rounded-2xl border border-[var(--card-border)] bg-[var(--surface)] p-5">
@@ -344,6 +347,42 @@ export default async function AdminContractDetailPage({
                     Approve &amp; Send Contract
                   </button>
                 </form>
+              )}
+            </section>
+
+            <section className="rounded-2xl border border-[var(--card-border)] bg-[var(--surface)] p-5">
+              <h2 className="font-semibold text-[var(--text)]">Client review responses</h2>
+              {reviewResponses.length ? (
+                <div className="mt-4 space-y-4">
+                  {reviewResponses.map((reviewResponse) => (
+                    <article key={reviewResponse.id} className="rounded-xl border border-[var(--card-border)] bg-[var(--bg)] p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-sm font-semibold text-[var(--text)]">
+                          {reviewResponse.decision === "revision_requested" ? "Revision requested" : "Terms confirmed for next signing step"}
+                        </p>
+                        <p className="text-xs text-[var(--muted)]">
+                          {new Date(reviewResponse.created_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi" })}
+                        </p>
+                      </div>
+                      <p className="mt-2 break-all text-xs text-[var(--muted)]">
+                        {reviewResponse.reviewer_name} · {reviewResponse.recipient_email}
+                      </p>
+                      {reviewResponse.comments ? (
+                        <div className="mt-3">
+                          <p className="text-xs font-semibold text-[var(--muted)]">Client comments</p>
+                          <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-[var(--text)]">{reviewResponse.comments}</p>
+                        </div>
+                      ) : (
+                        <p className="mt-3 text-sm text-[var(--muted)]">No additional comments supplied.</p>
+                      )}
+                      <p className="mt-3 text-xs leading-5 text-[var(--muted)]">
+                        Review response only · Not an electronic signature · Agreement not executed.
+                      </p>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-3 text-sm text-[var(--muted)]">No client review response has been submitted.</p>
               )}
             </section>
 

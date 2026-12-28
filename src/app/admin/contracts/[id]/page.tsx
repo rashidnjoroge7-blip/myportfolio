@@ -67,12 +67,13 @@ export default async function AdminContractDetailPage({
     supabase.from("contract_review_responses").select("id, issue_id, version_id, recipient_email, reviewer_name, decision, comments, acknowledged_not_signature, created_at").eq("contract_id", id).order("created_at", { ascending: false }),
   ]);
 
-  if (clientResult.error || projectResult.error || quoteResult.error || versionResult.error) {
+  if (clientResult.error || projectResult.error || quoteResult.error || versionResult.error || reviewResponsesResult.error) {
     console.error("Unable to load related contract records.", {
       client: clientResult.error?.message,
       project: projectResult.error?.message,
       quote: quoteResult.error?.message,
       version: versionResult.error?.message,
+      reviewResponses: reviewResponsesResult.error?.message,
     });
   }
 

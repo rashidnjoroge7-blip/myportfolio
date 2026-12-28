@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/adminAuth";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import { issueContractToClient } from "../actions";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 type JsonRecord = Record<string, unknown>;
@@ -36,11 +37,11 @@ export default async function AdminContractDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ created?: string }>;
+  searchParams: Promise<{ created?: string; issue?: string; issueError?: string }>;
 }) {
   await requireAdmin();
   const { id } = await params;
-  const { created } = await searchParams;
+  const { created, issue, issueError } = await searchParams;
   if (!UUID_REGEX.test(id)) notFound();
 
   const supabase = getSupabaseAdmin();
@@ -52,7 +53,7 @@ export default async function AdminContractDetailPage({
 
   if (error || !contract) notFound();
 
-  const [clientResult, projectResult, quoteResult, versionResult, versionsResult, signaturesResult, eventsResult] = await Promise.all([
+  const [clientResult, projectResult, quoteResult, versionResult, versionsResult, signaturesResult, eventsResult, issuesResult] = await Promise.all([
     supabase.from("clients").select("id, full_name, email, company_name, phone").eq("id", contract.client_id).maybeSingle(),
     supabase.from("client_projects").select("id, title, status, created_at").eq("id", contract.client_project_id).maybeSingle(),
     supabase.from("quote_requests").select("id, name, email, project_type, project_description, features, timeline, budget_range, quote_amount, quote_currency, quote_valid_until, quote_notes, client_response, client_response_at").eq("id", contract.quote_request_id).maybeSingle(),
@@ -62,6 +63,7 @@ export default async function AdminContractDetailPage({
     supabase.from("contract_versions").select("id, version_number, title, created_at, document_sha256").eq("contract_id", id).order("version_number", { ascending: false }),
     supabase.from("contract_signatures").select("id, version_id, signer_role, signer_name, signature_method, consent_text, document_sha256, signed_at").eq("contract_id", id).order("signed_at", { ascending: false }),
     supabase.from("contract_events").select("id, event_type, actor_role, client_visible, details, created_at").eq("contract_id", id).order("created_at", { ascending: false }),
+    supabase.from("contract_issues").select("id, status, recipient_email, token_expires_at, provider_message_id, sent_at, approved_by_email, approved_at, failure_reason, created_at").eq("contract_id", id).order("created_at", { ascending: false }),
   ]);
 
   if (clientResult.error || projectResult.error || quoteResult.error || versionResult.error) {
@@ -91,6 +93,11 @@ export default async function AdminContractDetailPage({
   const signatures = signaturesResult.data ?? [];
   const events = eventsResult.data ?? [];
   const versions = versionsResult.data ?? [];
+  const issues = issuesResult.data ?? [];
+  const latestIssue = issues[0] ?? null;
+  const canIssueContract = contract.status === "draft"
+    && Boolean(version?.contract_document)
+    && (!latestIssue || latestIssue.status === "failed" || latestIssue.status === "revoked");
 
   return (
     <main className="min-h-screen bg-[var(--bg)] px-4 py-8 sm:px-6 sm:py-12">
@@ -114,9 +121,41 @@ export default async function AdminContractDetailPage({
           <div role="status" className="mb-6 rounded-xl border border-blue-500/30 bg-blue-500/10 px-5 py-4 text-sm font-medium text-blue-700 dark:text-blue-300">An existing contract draft was found for this quotation; no duplicate was created.</div>
         )}
 
-        <div className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 px-5 py-4 text-sm text-amber-800 dark:text-amber-300">
-          <strong>Not for client distribution.</strong> This is an internal draft. The contract wording, governing law, payment schedule and signature method still require appropriate legal review and administrator approval. There are no send or sign actions in this stage.
-        </div>
+        {contract.status === "sent_to_client" ? (
+          <div className="mb-6 rounded-xl border border-blue-500/30 bg-blue-500/10 px-5 py-4 text-sm text-blue-800 dark:text-blue-300">
+            <strong>Issued to client for review.</strong> The client-facing agreement snapshot is fixed for this version. Acceptance and electronic signing are separate workflow stages and are not available yet.
+          </div>
+        ) : (
+          <div className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 px-5 py-4 text-sm text-amber-800 dark:text-amber-300">
+            <strong>Not for client distribution.</strong> This remains an internal draft until an administrator has reviewed the full agreement and explicitly approves issue. The original draft snapshot is retained separately from the client copy.
+          </div>
+        )}
+
+        {issue === "sent" && (
+          <div role="status" className="mb-6 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-5 py-4 text-sm font-medium text-emerald-700 dark:text-emerald-400">
+            Contract issued successfully. Resend confirmed the email request and the client review link is now active.
+          </div>
+        )}
+        {issueError && (
+          <div role="alert" className="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 px-5 py-4 text-sm text-red-700 dark:text-red-400">
+            {issueError === "approval-required" ? "Confirm the administrator approval statement before issuing the contract." :
+             issueError === "invalid-expiry" ? "Choose a valid review-link expiry period." :
+             issueError === "email-not-configured" ? "Resend is not configured in this environment. No contract email was sent." :
+             issueError === "admin-email" ? "The signed-in administrator email could not be verified." :
+             issueError === "not-found" ? "The contract could not be found." :
+             issueError === "not-draft" ? "Only an internal draft can be issued. Check the current contract status." :
+             issueError === "details-unavailable" ? "The current client, project, quote or contract version could not be loaded." :
+             issueError === "recipient-mismatch" ? "The typed email must exactly match the client profile and originating accepted quotation." :
+             issueError === "quote-not-accepted" ? "The originating quotation is no longer recorded as accepted." :
+             issueError === "document-unavailable" ? "A complete Version 2.0 agreement snapshot is required before issue." :
+             issueError === "already-issued" ? "This agreement version has already been issued." :
+             issueError === "draft-marker-missing" || issueError === "document-preparation-failed" ? "The document could not be safely prepared as a client-facing issue copy." :
+             issueError === "issue-in-progress" ? "An issue is already active or its email outcome needs reconciliation. Do not resend until checked." :
+             issueError === "email-delivered-unmarked" ? "Resend accepted the email, but the database could not record the issue. Do not send again; reconcile this issue first." :
+             issueError === "delivery-unknown" ? "The email outcome could not be confirmed. Check Resend before taking any further action; the system has blocked another send." :
+             "The contract could not be issued. Review the server logs and issue status."}
+          </div>
+        )}
 
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-2">
@@ -234,7 +273,78 @@ export default async function AdminContractDetailPage({
                 <div className="flex justify-between gap-3"><dt className="text-[var(--muted)]">UniHost signatures</dt><dd className="font-medium text-[var(--text)]">{signatures.filter(s => s.signer_role === "unihost").length}</dd></div>
                 <div className="flex justify-between gap-3"><dt className="text-[var(--muted)]">Audit events</dt><dd className="font-medium text-[var(--text)]">{events.length}</dd></div>
               </dl>
-              <p className="mt-4 text-xs leading-5 text-[var(--muted)]">No execution action is available yet. Signing will be introduced only after the contract template and approved legal/signature process are confirmed.</p>
+              <p className="mt-4 text-xs leading-5 text-[var(--muted)]">No signature action is available yet. Client acceptance and electronic signing will be added as separate, auditable steps after the issue-and-review stage.</p>
+            </section>
+
+            <section className="rounded-2xl border border-[var(--card-border)] bg-[var(--surface)] p-5">
+              <h2 className="font-semibold text-[var(--text)]">Client issue and delivery</h2>
+              {latestIssue ? (
+                <div className="mt-4 space-y-3 text-sm">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-[var(--muted)]">Latest issue status</span>
+                    <span className="font-semibold capitalize text-[var(--text)]">{latestIssue.status.replaceAll("_", " ")}</span>
+                  </div>
+                  <div>
+                    <p className="text-xs text-[var(--muted)]">Recipient</p>
+                    <p className="mt-1 break-all font-medium text-[var(--text)]">{latestIssue.recipient_email}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-[var(--muted)]">Approved by</p>
+                    <p className="mt-1 break-all text-[var(--text)]">{latestIssue.approved_by_email}</p>
+                  </div>
+                  {latestIssue.sent_at && (
+                    <div>
+                      <p className="text-xs text-[var(--muted)]">Email accepted by provider</p>
+                      <p className="mt-1 text-[var(--text)]">{new Date(latestIssue.sent_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi" })}</p>
+                    </div>
+                  )}
+                  <div>
+                    <p className="text-xs text-[var(--muted)]">Review link expires</p>
+                    <p className="mt-1 text-[var(--text)]">{new Date(latestIssue.token_expires_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi" })}</p>
+                  </div>
+                  {latestIssue.status === "delivery_unknown" || latestIssue.status === "reserved" ? (
+                    <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-5 text-amber-800 dark:text-amber-300">
+                      Do not retry this email. Check the Resend activity log and reconcile the delivery outcome first.
+                    </p>
+                  ) : null}
+                </div>
+              ) : (
+                <p className="mt-3 text-sm text-[var(--muted)]">No client issue has been recorded for this contract.</p>
+              )}
+
+              {canIssueContract && (
+                <form action={issueContractToClient} className="mt-5 space-y-4 border-t border-[var(--card-border)] pt-5">
+                  <input type="hidden" name="contractId" value={id} />
+                  <div>
+                    <h3 className="text-sm font-semibold text-[var(--text)]">Approve and send for client review</h3>
+                    <p className="mt-1 text-xs leading-5 text-[var(--muted)]">The agreement is sent as a private, time-limited review link. The original internal draft remains preserved.</p>
+                  </div>
+                  <div className="rounded-lg bg-[var(--bg)] p-3">
+                    <p className="text-xs text-[var(--muted)]">Client email on profile</p>
+                    <p className="mt-1 break-all text-sm font-semibold text-[var(--text)]">{client?.email || "No client email available"}</p>
+                  </div>
+                  <div>
+                    <label htmlFor="confirmRecipientEmail" className="mb-1 block text-xs font-medium text-[var(--text)]">Retype the exact client email to confirm the recipient</label>
+                    <input id="confirmRecipientEmail" name="confirmRecipientEmail" type="email" required autoComplete="off" placeholder="Type the client email exactly" className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--bg)] px-3 py-2.5 text-sm text-[var(--text)]" />
+                  </div>
+                  <div>
+                    <label htmlFor="expirationDays" className="mb-1 block text-xs font-medium text-[var(--text)]">Private review link expiry</label>
+                    <select id="expirationDays" name="expirationDays" defaultValue="14" className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--bg)] px-3 py-2.5 text-sm text-[var(--text)]">
+                      <option value="7">7 days</option>
+                      <option value="14">14 days</option>
+                      <option value="30">30 days</option>
+                    </select>
+                  </div>
+                  <label className="flex items-start gap-3 text-xs leading-5 text-[var(--text)]">
+                    <input type="checkbox" name="approvalConfirmed" required className="mt-1 h-4 w-4 rounded border-[var(--card-border)]" />
+                    <span>I confirm that I have reviewed the full agreement and that the parties, authority, project scope, fees, payment stages, tax treatment and contract terms are accurate and approved for issue to this client.</span>
+                  </label>
+                  <p className="text-xs leading-5 text-[var(--muted)]">This records your administrator approval in the audit trail. It does not replace independent legal review or create an electronic signature.</p>
+                  <button type="submit" disabled={!client?.email} className="w-full rounded-lg bg-[var(--accent)] px-4 py-3 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
+                    Approve &amp; Send Contract
+                  </button>
+                </form>
+              )}
             </section>
 
             <section className="rounded-2xl border border-[var(--card-border)] bg-[var(--surface)] p-5">

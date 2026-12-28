@@ -71,7 +71,7 @@ begin
     raise exception 'Enter your full name (2 to 160 characters).';
   end if;
 
-  if p_decision is null or p_decision not in ('revision_requested', 'accepted_for_signature') then
+  if p_decision not in ('revision_requested', 'accepted_for_signature') then
     raise exception 'Choose a valid review response.';
   end if;
 

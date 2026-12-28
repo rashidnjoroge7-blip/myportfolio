@@ -66,6 +66,15 @@ export async function createContractDraft(formData: FormData): Promise<void> {
   }
 
   const quote = quoteResult.data;
+  const currency = String(quote.quote_currency || "KES").toUpperCase();
+  const totalAmount = Number(quote.quote_amount);
+  if (!["KES", "USD", "EUR", "GBP"].includes(currency)) {
+    redirect(`/admin/quotes/${quoteId}?contractError=currency`);
+  }
+  if (!Number.isFinite(totalAmount) || totalAmount <= 0) {
+    redirect(`/admin/quotes/${quoteId}?contractError=missing-price`);
+  }
+
   const projectResult = await supabase
     .from("client_projects")
     .select("*")
@@ -234,8 +243,8 @@ export async function createContractDraft(formData: FormData): Promise<void> {
       exclusions: draftDetails.exclusions,
     },
     finance: {
-      currency: (quote.quote_currency || "KES").toUpperCase(),
-      totalAmount: Number(quote.quote_amount),
+      currency,
+      totalAmount,
       vatTreatment,
       initialDepositPercent,
       developmentMilestonePercent,

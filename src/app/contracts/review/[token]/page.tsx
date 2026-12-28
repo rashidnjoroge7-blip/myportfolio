@@ -70,6 +70,14 @@ export default async function ClientContractReviewPage({
     notFound();
   }
 
+  const issuedDocumentHash = createHash("sha256")
+    .update(versionResult.data.issued_document, "utf8")
+    .digest("hex");
+
+  if (issuedDocumentHash !== versionResult.data.document_sha256) {
+    notFound();
+  }
+
   const [projectResult, clientResult] = await Promise.all([
     contractResult.data.client_project_id
       ? supabase

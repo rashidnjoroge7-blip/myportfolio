@@ -41,7 +41,7 @@ export default async function AdminContractsPage() {
           <div>
             <p className="text-sm font-semibold uppercase tracking-widest text-[var(--accent)]">Portfolio CMS</p>
             <h1 className="mt-2 text-3xl font-bold text-[var(--text)]">Contract Management</h1>
-            <p className="mt-2 max-w-2xl text-sm text-[var(--muted)]">Review internal contract drafts created from accepted quotations.</p>
+            <p className="mt-2 max-w-2xl text-sm text-[var(--muted)]">Review internal drafts, issue approved client copies and track delivery.</p>
           </div>
           <Link href="/admin" className="rounded-lg border border-[var(--card-border)] px-4 py-2 text-sm font-medium text-[var(--text)] hover:border-[var(--accent)]">
             Back to Dashboard
@@ -49,7 +49,7 @@ export default async function AdminContractsPage() {
         </div>
 
         <div className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 px-5 py-4 text-sm text-amber-800 dark:text-amber-300">
-          Internal draft workspace only. Contract terms, governing law and the electronic-signature procedure have not yet received legal approval. Drafts cannot be sent or signed from this stage.
+          Only a reviewed, administrator-approved draft can be issued to its client. Client acceptance and electronic signatures remain separate stages and are not available yet.
         </div>
 
         {error && (

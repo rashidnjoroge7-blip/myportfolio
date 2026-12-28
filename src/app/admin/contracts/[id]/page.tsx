@@ -106,7 +106,7 @@ export default async function AdminContractDetailPage({
           <Link href="/admin/contracts" className="text-sm text-[var(--muted)] hover:text-[var(--accent)]">← Back to contracts</Link>
           <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-widest text-[var(--accent)]">Internal draft workspace</p>
+              <p className="text-sm font-semibold uppercase tracking-widest text-[var(--accent)]">{contract.status === "sent_to_client" ? "Client issue workspace" : "Internal draft workspace"}</p>
               <h1 className="mt-2 text-3xl font-bold text-[var(--text)]">{contract.contract_number}</h1>
               <p className="mt-1 text-sm capitalize text-[var(--muted)]">{contract.status.replaceAll("_", " ")}</p>
             </div>
@@ -118,7 +118,7 @@ export default async function AdminContractDetailPage({
           <div role="status" className="mb-6 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-5 py-4 text-sm font-medium text-emerald-700 dark:text-emerald-400">Internal contract draft created. It has not been sent or signed.</div>
         )}
         {created === "0" && (
-          <div role="status" className="mb-6 rounded-xl border border-blue-500/30 bg-blue-500/10 px-5 py-4 text-sm font-medium text-blue-700 dark:text-blue-300">An existing contract draft was found for this quotation; no duplicate was created.</div>
+          <div role="status" className="mb-6 rounded-xl border border-blue-500/30 bg-blue-500/10 px-5 py-4 text-sm font-medium text-blue-700 dark:text-blue-300">An existing contract was found for this quotation; no duplicate was created.</div>
         )}
 
         {contract.status === "sent_to_client" ? (

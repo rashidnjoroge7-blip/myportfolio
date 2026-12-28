@@ -74,7 +74,7 @@ BEGIN
 
   -- Never overwrite an existing version on an idempotent retry.
   IF v_result.created THEN
-    UPDATE public.contract_versions
+    UPDATE public.contract_versions AS cv
     SET template_data = p_draft_details,
         contract_document = replace(
           p_contract_document,
@@ -83,8 +83,8 @@ BEGIN
         ),
         deposit_percent = v_initial,
         balance_percent = v_final
-    WHERE id = v_result.contract_version_id
-      AND contract_id = v_result.contract_id;
+    WHERE cv.id = v_result.contract_version_id
+      AND cv.contract_id = v_result.contract_id;
 
     IF NOT FOUND THEN
       RAISE EXCEPTION 'The contract version could not be updated with its agreement snapshot.';

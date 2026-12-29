@@ -1,4 +1,4 @@
-﻿-- Contract signing workflow foundation.
+-- Contract signing workflow foundation.
 -- Client signs first; service provider countersigns second.
 -- Signing is separate from the client's review acceptance.
 
